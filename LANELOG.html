@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LaneLog">
 <title>LaneLog — Swim Race Tracker</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon-192.png"><link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{color-scheme:light;--bg:#f0f5f4;--paper:#fff;--ink:#102b35;--muted:#486368;--line:#d6e3e1;--teal:#08695c;--mint:#dff3e9;--lime:#d8f58d;--red:#9f302b;font:16px/1.5 system-ui,sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.55}button,input,select,textarea,summary{scroll-margin:1rem}:focus-visible{outline:3px solid #168974;outline-offset:3px}[hidden]{display:none!important}
@@ -43,6 +44,8 @@ main{max-width:900px;padding:23px 24px 36px}.statusbar{margin-bottom:10px}.hero{
 body.panel-open{overflow:hidden}
 button{touch-action:manipulation}
 .result-side{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;max-width:none}.result-more{min-width:44px;min-height:44px;padding:0;border:1px solid var(--line);border-radius:10px;color:var(--muted);background:var(--paper);font-size:1.35rem;font-weight:800;line-height:1}.result-more:hover{background:var(--soft)}.result-info .swim-kind{display:inline-block;font-size:.72rem;font-weight:700;border:1px solid var(--line);border-radius:5px;margin-left:5px;padding:0 5px;color:var(--muted)}.result-info .practice-kind{color:var(--teal);background:var(--mint);border-color:transparent}.result-info .swim-note{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:7px;padding:6px 9px;border-left:2px solid var(--line);font-size:.86rem;color:var(--ink);background:var(--soft);border-radius:0 6px 6px 0}.swim-action-list{display:grid;gap:8px;margin-top:15px}.swim-action-list .btn{justify-content:flex-start;text-align:left}.swim-note-editor{margin-top:14px}.swim-note-editor textarea{min-height:130px}.filters{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}@media(max-width:600px){.filters{grid-template-columns:1fr 1fr}.filters .field:first-child{grid-column:1/-1}.result-side{gap:5px}.result-side .time{font-size:1rem}.result-more{min-width:40px}.result-info .swim-kind{margin-left:4px}}@media(max-width:350px){.filters{grid-template-columns:1fr}.result-side{flex-direction:column;align-items:flex-end}}
+
+.brand .mark{background:none;padding:0;overflow:hidden}.brand .mark img{width:100%;height:100%}.guide-actions{display:flex;flex-wrap:wrap;gap:8px}.demo-banner{border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:12px 16px;margin:12px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}.demo-banner strong{color:var(--teal)}.result-group{margin:18px 0 7px;font-size:1rem;color:var(--muted)}.split-summary{font-size:.82rem;color:var(--muted);overflow-wrap:anywhere}.roster-tools{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:15px 0}.roster-tools .field{flex:1;min-width:170px}.leader-list{list-style:none;padding:0;margin:12px 0}.leader-list li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.leader-list strong{overflow-wrap:anywhere}.help-copy h3{margin-bottom:4px}.help-copy p{margin-top:4px}.help-copy ol{padding-left:20px}.help-copy li{margin:8px 0}.privacy-foot{margin:24px 0 0;text-align:center;color:var(--muted);font-size:.8rem}.privacy-foot button{margin:0 6px}.group-option{margin-bottom:10px}.stat strong{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -50,17 +53,19 @@ button{touch-action:manipulation}
 <script>window.addEventListener('error',function(e){var n=document.getElementById('startup-status');if(n){n.hidden=false;n.textContent='LaneLog encountered an error. Reload in Safari or Chrome. '+(e.message||'');}});</script>
 <header>
   <div class="top">
-    <div class="brand"><span class="mark" aria-hidden="true">≋</span>LaneLog</div>
+    <div class="brand"><span class="mark" aria-hidden="true"><img src="assets/icon.svg" alt=""></span>LaneLog</div>
     <nav class="modes" aria-label="Tracking mode">
       <button id="personal-mode" type="button">Personal</button>
       <button id="coach-mode" type="button">Coach</button>
     </nav>
+    <button id="open-help" class="backup" type="button">Help</button>
     <button id="open-settings" class="backup" type="button">Settings</button>
     <button id="open-backup" type="button" class="backup">Backups</button>
   </div>
 </header>
 <main>
   <div class="statusbar"><strong id="view-label">Personal mode</strong><span id="save-status" role="status" class="saved"></span></div>
+  <div id="demo-banner" class="demo-banner" hidden><div><strong>Demo mode</strong><div class="hint">Sample data only. Your real results are safe.</div></div><button id="exit-demo" type="button" class="btn small">Exit demo</button></div>
   <p id="notice" class="notice" role="status"></p>
   <section id="roster" hidden>
     <div class="hero">
@@ -73,6 +78,7 @@ button{touch-action:manipulation}
         <button type="submit" class="btn primary">Add swimmer</button>
       </form>
       <p id="roster-error" class="error" role="alert"></p>
+      <div class="roster-tools"><label class="field"><span>Find swimmers</span><input id="roster-search" type="search" placeholder="Name or age group"></label><button id="open-leader" type="button" class="btn">Team leaderboard</button></div>
       <div id="roster-list" class="roster-grid"></div>
     </section>
   </section>
@@ -101,6 +107,7 @@ button{touch-action:manipulation}
             <label class="field"><span id="meet-label">Meet</span><input name="meet" maxlength="160" placeholder="Optional"></label>
             <label class="field full"><span>Swim notes (optional)</span><textarea name="notes" rows="3" maxlength="2000" placeholder="Splits, technique, effort, or anything to remember"></textarea></label>
           </div>
+          <details id="split-details"><summary>Record splits (optional)</summary><div class="fields"><label class="field"><span>Split distance</span><select name="splitDistance"><option value="25">25</option><option value="50" selected>50</option><option value="100">100</option></select></label><label class="field full"><span>Individual segment times</span><input name="splits" maxlength="500" placeholder="25.10, 27.24"><span class="hint">Separate segment times with commas. Use seconds or minutes:seconds, not cumulative times. Partial splits are allowed.</span></label></div></details>
           <details id="race-details">
             <summary>More race details</summary>
             <div class="fields">
@@ -126,9 +133,10 @@ button{touch-action:manipulation}
           <div id="result-filters" class="filters">
             <label class="field"><span>Event &amp; pool</span><select id="event-filter"></select></label>
             <label class="field"><span>Swim type</span><select id="type-filter"><option value="all">All swims</option><option value="competition">Competition only</option><option value="practice">Practice only</option></select></label>
+            <label id="meet-filter-field" class="field"><span>Meet / session</span><select id="meet-filter"><option value="">All meets / sessions</option></select></label>
             <label id="sort-field" class="field"><span>Sort by</span><select id="history-sort">
               <option value="new">Newest first</option><option value="old">Oldest first</option>
-              <option value="fast">Fastest first</option><option value="slow">Slowest first</option>
+              <option value="fast">Fastest first</option><option value="slow">Slowest first</option><option value="meet">Group by meet / session</option>
             </select></label>
           </div>
           <div id="result-content"></div>
@@ -142,6 +150,7 @@ button{touch-action:manipulation}
     </section>
   </section>
 
+<footer class="privacy-foot">LaneLog · Your swim data stays on this device. <button id="privacy-open" type="button" class="btn small">Privacy &amp; help</button></footer>
 </main>
 <div id="backup-dialog" class="dialog" aria-labelledby="backup-title" role="dialog" aria-modal="true" hidden>
   <div class="dialog-head"><h2 id="backup-title">LaneLog backups</h2><button type="button" class="btn small" data-close-panel>Close</button></div>
@@ -162,6 +171,7 @@ button{touch-action:manipulation}
   <div class="dialog-head"><h2 id="rename-title">Edit swimmer profile</h2><button type="button" class="btn small" data-close-panel>Close</button></div>
   <form id="rename-form">
     <label class="field"><span>Swimmer name</span><input name="name" maxlength="80" required></label>
+    <label class="field"><span>Age group (optional)</span><input name="ageGroup" maxlength="40" placeholder="e.g. 13–14, Senior, Masters"></label>
     <div class="photo-preview"><img id="photo-preview" class="avatar" alt="Photo preview" hidden><button id="remove-photo" type="button" class="btn small">Remove photo</button></div><label class="field"><span>Profile picture (optional)</span><input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp"></label><p class="hint">Photos stay in this browser and JSON backups. Use only photos you have permission to store.</p>
     <p id="rename-error" class="error" role="alert"></p>
     <div class="actions"><button type="submit" class="btn primary">Save profile</button></div>
@@ -186,8 +196,10 @@ button{touch-action:manipulation}
   </form>
 </div>
 <div id="settings-dialog" class="dialog" aria-labelledby="settings-title" role="dialog" aria-modal="true" hidden><div class="dialog-head"><h2 id="settings-title">Appearance</h2><button type="button" class="btn small" data-close-panel>Close</button></div><form id="settings-form" class="settings-fields"><label class="field"><span>Appearance</span><select id="appearance"><option value="light">Light</option><option value="dark">Dark</option><option value="system" selected>Match device</option></select></label><label class="field"><span>Team color</span><input type="color" id="team-color" value="#1763a6"></label><p class="hint">LaneLog adjusts the accent for readable contrast. Settings are saved with your backup.</p><div class="actions"><button type="submit" class="btn primary">Save appearance</button><button id="theme-reset" type="button" class="btn">Default colors</button></div></form></div>
-<div id="csv-dialog" class="dialog" aria-labelledby="csv-title" role="dialog" aria-modal="true" hidden><div class="dialog-head"><h2 id="csv-title">Race spreadsheets</h2><button type="button" class="btn small" data-close-panel>Close</button></div><p id="csv-swimmer" class="hint"></p><p>Export races to a CSV file for Excel or Google Sheets, or add historical results from a CSV. Import adds races without replacing the existing log.</p><div class="actions csv-actions"><button id="csv-export" class="btn primary" type="button">Export CSV</button><button id="csv-template" class="btn" type="button">Blank template</button></div><hr><form id="csv-form"><label class="field"><span>CSV file</span><input id="csv-file" type="file" accept=".csv,text/csv" required></label><p class="hint">Required columns: event, time, course (SCY, SCM, LCM). Optional: date (YYYY-MM-DD), meet, location, place, timing, converted, convertedFrom, swimType (competition or practice), notes. Leave unknown historical dates blank; those times count toward PBs but not progression graphs. Exact duplicates are skipped.</p><p id="csv-error" class="error" role="alert"></p><button id="csv-import" class="btn primary" type="submit">Import historical races</button></form><p class="hint">CSV contains race data for this swimmer only. Full JSON backups include the roster, photos, goals and appearance.</p></div>
+<div id="csv-dialog" class="dialog" aria-labelledby="csv-title" role="dialog" aria-modal="true" hidden><div class="dialog-head"><h2 id="csv-title">Race spreadsheets</h2><button type="button" class="btn small" data-close-panel>Close</button></div><p id="csv-swimmer" class="hint"></p><p>Export races to a CSV file for Excel or Google Sheets, or add historical results from a CSV. Import adds races without replacing the existing log.</p><div class="actions csv-actions"><button id="csv-export" class="btn primary" type="button">Export CSV</button><button id="csv-template" class="btn" type="button">Blank template</button></div><hr><form id="csv-form"><label class="field"><span>CSV file</span><input id="csv-file" type="file" accept=".csv,text/csv" required></label><p class="hint">Required columns: event, time, course (SCY, SCM, LCM). Optional: date (YYYY-MM-DD), meet, location, place, timing, converted, convertedFrom, swimType (competition or practice), notes, splitDistance (25, 50, 100), splits (comma-separated segment times). Leave unknown historical dates blank; those times count toward PBs but not progression graphs. Exact duplicates are skipped.</p><p id="csv-error" class="error" role="alert"></p><button id="csv-import" class="btn primary" type="submit">Import historical races</button></form><p class="hint">CSV contains race data for this swimmer only. Full JSON backups include the roster, photos, goals and appearance.</p></div>
 <div id="swim-actions" class="dialog" role="dialog" aria-modal="true" aria-labelledby="swim-action-title" hidden><div class="dialog-head"><h2 id="swim-action-title">Swim options</h2><button type="button" class="btn small" data-close-panel>Close</button></div><p id="swim-action-summary" class="hint"></p><div id="swim-action-list" class="swim-action-list"><button id="swim-edit" type="button" class="btn">Edit swim</button><button id="swim-notes" type="button" class="btn">Add notes</button><button id="swim-delete" type="button" class="btn danger">Delete swim</button></div><form id="swim-note-form" class="swim-note-editor" hidden><label class="field"><span>Notes</span><textarea id="swim-note-text" rows="5" maxlength="2000" placeholder="Add your notes here"></textarea></label><div class="actions"><button type="submit" class="btn primary">Save notes</button><button id="swim-note-cancel" type="button" class="btn">Cancel</button></div></form></div>
+<div id="help-dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden><div class="dialog-head"><h2 id="help-title">Getting started</h2><button type="button" class="btn small" data-close-panel>Close</button></div><div class="help-copy"><ol><li>Choose <strong>Personal</strong> for your own swims or <strong>Coach</strong> to manage a team roster.</li><li>Select <strong>Log race</strong>, enter an event, pool, and time, then optionally add practice status, notes, or splits.</li><li>Open Results to review history, group swims by meet, see best times, and measure improvement. Use the three-dot menu to edit a swim.</li><li>Set Goals, customize Settings, and download regular JSON backups.</li></ol><div class="guide-actions"><button id="start-demo" class="btn primary" type="button">Explore demo data</button></div><h3>Install on your device</h3><p>On iPhone or iPad, open the published site in Safari, tap Share, then Add to Home Screen. On supported desktop or Android browsers, use the browser's Install app or Add to Home Screen option. Offline access is available after the published app has successfully cached its files.</p><h3>Privacy</h3><p>LaneLog stores race times, notes, photos, roster and settings in this browser's local storage. No accounts, analytics or automatic cloud sync are included. The website host may log ordinary web requests. JSON and CSV exports may contain personal information: keep them private. Clearing browser data can erase your log; download a backup regularly. Use permission when storing swimmer photos or personal information.</p></div></div>
+<div id="leader-dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="leader-title" hidden><div class="dialog-head"><h2 id="leader-title">Team leaderboard</h2><button type="button" class="btn small" data-close-panel>Close</button></div><p class="hint">Best actual competition time per swimmer. Select the same event and pool to compare. Age groups are optional.</p><div class="fields"><label class="field"><span>Event &amp; pool</span><select id="leader-event"></select></label><label class="field"><span>Age group</span><select id="leader-age"></select></label></div><div id="leader-results"></div></div>
 <div id="panel-backdrop" hidden aria-hidden="true" style="position:fixed;inset:0;background:rgba(16,43,53,.45);z-index:95"></div>
 <div id="confirm-panel" class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" hidden><h2 id="confirm-title">Please confirm</h2><p id="confirm-message"></p><div class="actions"><button id="confirm-no" type="button" class="btn">Cancel</button><button id="confirm-yes" type="button" class="btn primary">Continue</button></div></div>
 <script>
@@ -221,6 +233,7 @@ const strokes = {
 const defaultEvent = '50 Freestyle';
 const raceForm = $('race-form');
 const raceFields = raceForm.elements;
+let demoOriginal=null;
 let state = { personal: { name: 'My Times', races: [] }, coaches: [], mode: 'personal', selected: -1 };
 let tab = 'history';
 let editing = -1;
@@ -267,6 +280,17 @@ function dateLabel(date) {
   return isDate(date) ? dateFormatter.format(new Date(date + 'T00:00:00Z')) : date || 'No date';
 }
 
+function normalizeSplits(raw){
+ const text=Array.isArray(raw.splits)?raw.splits.join(','):String(raw.splits||'');
+ if(!text.trim())return {splitDistance:'',splits:[]};
+ const distance=String(raw.splitDistance||raw.splitdistance||'50');
+ if(!['25','50','100'].includes(distance))throw Error('Choose a split distance of 25, 50 or 100.');
+ const values=text.split(',').map(x=>swimTime(x.trim()));
+ if(values.length>100||values.some(x=>!x))throw Error('Enter valid individual split times separated by commas.');
+ const length=Number(String(raw.event).match(/^\d+/)?.[0]);
+ if(length && values.length*Number(distance)>length)throw Error('The entered splits exceed the event distance.');
+ return {splitDistance:distance,splits:values.map(formatTime)};
+}
 function normalizeRace(raw) {
   if (!raw || typeof raw !== 'object' || typeof raw.event !== 'string' || !raw.event.trim()) {
     throw Error('A race is missing its event.');
@@ -287,7 +311,7 @@ function normalizeRace(raw) {
     meet: typeof raw.meet === 'string' ? raw.meet : '',
     location: typeof raw.location === 'string' ? raw.location : '',
     swimType: String(raw.swimType || raw.swimtype || '').toLowerCase() === 'practice' ? 'practice' : 'competition',
-    notes: typeof raw.notes === 'string' ? raw.notes.slice(0,2000) : ''
+    notes: typeof raw.notes === 'string' ? raw.notes.slice(0,2000) : '', ...normalizeSplits(raw)
   };
 }
 
@@ -331,7 +355,7 @@ function decodeBackup(input) {
     if (!swimmer || typeof swimmer.name !== 'string' || !Array.isArray(swimmer.races)) {
       throw Error('Invalid swimmer in the backup.');
     }
-    return { name: swimmer.name.trim() || fallback, races: swimmer.races.map(normalizeRace), photo: validPhoto(swimmer.photo) ? swimmer.photo : '', goals: Array.isArray(swimmer.goals) ? swimmer.goals.map(normalizeGoal).filter(Boolean) : [] };
+    return { name: swimmer.name.trim() || fallback, ageGroup: typeof swimmer.ageGroup==='string'?swimmer.ageGroup.slice(0,40):'', races: swimmer.races.map(normalizeRace), photo: validPhoto(swimmer.photo) ? swimmer.photo : '', goals: Array.isArray(swimmer.goals) ? swimmer.goals.map(normalizeGoal).filter(Boolean) : [] };
   }
   return {
     personal: swimmerData(data.personal, 'My Times'),
@@ -348,7 +372,7 @@ function backupText(data = state, indent = 0) {
 
 function showStorage() {
   const status = $('save-status');
-  status.textContent = storageProblem || 'Autosave on';
+  status.textContent = demoOriginal ? 'Demo · not saved' : (storageProblem || 'Autosave on');
   status.classList.toggle('warning', Boolean(storageProblem));
 }
 
@@ -370,6 +394,7 @@ function readStorage() {
 }
 
 function saveState() {
+  if(demoOriginal){showStorage();return;}
   if (unreadableStorage) {
     storageProblem = 'Autosave paused · restore or download a backup';
   } else {
@@ -441,6 +466,7 @@ function resetRaceForm(previous, sameMeet = false) {
   syncSwimType();
   raceFields.location.value = sameMeet ? previous.location : '';
   $('race-details').open = false;
+  $('split-details').open = false;
   $('log-heading').textContent = 'Log a race';
   $('save-race').textContent = 'Save race';
   $('cancel-edit').hidden = true;
@@ -458,7 +484,9 @@ function renderRoster() {
     list.append(make('div', 'Add a swimmer to start tracking their races.', 'empty'));
     return;
   }
+  const q=$('roster-search').value.trim().toLowerCase();
   state.coaches.forEach((swimmer, index) => {
+    if(q&&!`${swimmer.name} ${swimmer.ageGroup||''}`.toLowerCase().includes(q))return;
     const button = make('button', undefined, 'swimmer');
     button.type = 'button';
     const initials = swimmer.name.split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase();
@@ -466,13 +494,14 @@ function renderRoster() {
     if (validPhoto(swimmer.photo)) { badge.src = swimmer.photo; badge.alt = ''; }
     badge.setAttribute('aria-hidden', 'true');
     const label = make('span', undefined, 'swimmer-label');
-    label.append(make('strong', swimmer.name), make('small', `${swimmer.races.length} ${swimmer.races.length === 1 ? 'race' : 'races'}`));
+    label.append(make('strong', swimmer.name), make('small', `${swimmer.ageGroup?swimmer.ageGroup+' · ':''}${swimmer.races.length} ${swimmer.races.length === 1 ? 'race' : 'races'}`));
     const arrow = make('span', '→');
     arrow.setAttribute('aria-hidden', 'true');
     button.append(badge, label, arrow);
     button.addEventListener('click', () => navigate('coach', index));
     list.append(button);
   });
+  if(!list.children.length)list.append(emptyResults('No swimmers match your search.'));
 }
 
 function renderProfile() {
@@ -523,6 +552,7 @@ function navigate(mode, selected = -1) {
   $('type-filter').value = 'all';
   $('event-filter').value = '';
   $('history-sort').value = 'new';
+  $('meet-filter').value=''; $('roster-search').value='';
   $('roster-error').textContent = '';
   notify('');
   saveState();
@@ -553,6 +583,7 @@ function listResults(entries, editable) {
     const kind = make('span', practice ? 'Practice' : 'Competition', 'swim-kind'+(practice?' practice-kind':''));
     info.append(title, pool, kind, make('div', when), make('div', extra));
     if (race.notes) info.append(make('div', race.notes, 'swim-note'));
+    if(race.splits?.length)info.append(make('div',`${race.splitDistance} splits: ${race.splits.join(' · ')}`,'split-summary'));
     side.append(make('span', race.time, 'time'));
     if (editable) {
       const more = make('button', '⋯', 'result-more');
@@ -626,6 +657,7 @@ function progressionChart(races) {
   if (!sameDate) svg.append(svgElement('text', { x: x(last), y: 203, 'text-anchor': 'end' }, dateLabel(last.date)));
   const counts = `${races.length} ${races.length === 1 ? 'race' : 'races'} · Best ${formatTime(min)} · Latest ${last.time}`;
   figure.append(svg, make('figcaption', counts));
+  if(races.length>1){const delta=first.hundredths-last.hundredths;const pct=Math.abs(delta/first.hundredths*100).toFixed(1);figure.append(make('p',delta===0?'First to latest: no change.':`First to latest: ${formatTime(Math.abs(delta))} ${delta>0?'faster':'slower'} (${pct}%).`,'hint'));}
   return figure;
 }
 
@@ -644,8 +676,13 @@ function renderResults() {
   body.replaceChildren();
 
   const type = $('type-filter').value;
+  const meetFilter=$('meet-filter');const previousMeet=meetFilter.value;
+  const meets=[...new Set(swimmer.races.map(r=>r.meet||''))].sort();
+  setOptions(meetFilter,[['','All meets / sessions'],...meets.map(m=>['m:'+m,m||'Unassigned'])],previousMeet);
+  $('meet-filter-field').hidden=tab!=='history';
+  const meet=tab==='history'?meetFilter.value:'';
   const eligible = swimmer.races.map((race, index) => ({ race, index })).filter(({ race }) =>
-    (type==='all'||race.swimType===type) && (tab === 'history' || (!race.converted && (tab !== 'progress' || isDate(race.date)))));
+    (type==='all'||race.swimType===type) && (!meet||'m:'+(race.meet||'')===meet) && (tab === 'history' || (!race.converted && (tab !== 'progress' || isDate(race.date)))));
   $('sort-field').hidden = tab !== 'history';
   $('result-filters').hidden = !swimmer.races.length;
   if (!eligible.length) {
@@ -655,7 +692,7 @@ function renderResults() {
       progress: 'Log a dated race to see progression. Converted times are excluded.'
     };
     filter.replaceChildren(new Option('All events',''));
-    body.append(emptyResults(type!=='all'&&swimmer.races.length?'No matching swims. Try another swim type.':empty[tab]));
+    body.append(emptyResults((type!=='all'||meet)&&swimmer.races.length?'No matching swims. Try another filter.':empty[tab]));
     return;
   }
 
@@ -685,6 +722,10 @@ function renderResults() {
     fast: (a, b) => a.race.hundredths - b.race.hundredths,
     slow: (a, b) => b.race.hundredths - a.race.hundredths
   };
+  if($('history-sort').value==='meet'){
+    const byMeet=new Map();for(const entry of entries.sort(ordering.new)){const r=entry.race;const key=JSON.stringify([r.swimType,r.meet||'',r.meet?'':r.date]);if(!byMeet.has(key))byMeet.set(key,[]);byMeet.get(key).push(entry);}
+    for(const group of byMeet.values()){const r=group[0].race;body.append(make('h3',(r.meet||'Unassigned session')+' · '+(r.swimType==='practice'?'Practice':'Competition')+(!r.meet&&r.date?' · '+dateLabel(r.date):''),'result-group'),listResults(group,true));}return;
+  }
   entries.sort(ordering[$('history-sort').value]);
   body.append(listResults(entries, true));
 }
@@ -713,6 +754,7 @@ function editRace(index) {
   resetRaceForm();
   editing = index;
   for (const name of ['event', 'course', 'time', 'date', 'meet', 'location', 'place', 'swimType', 'notes']) raceFields[name].value = race[name];
+  raceFields.splitDistance.value=race.splitDistance||'50'; raceFields.splits.value=(race.splits||[]).join(', '); $('split-details').open=Boolean(race.splits?.length);
   syncSwimType();
   for (const option of [...raceFields.timing.options]) {
     if (!timingOptions.includes(option.value)) option.remove();
@@ -732,6 +774,7 @@ function editRace(index) {
 }
 
 function showSavedRaces(message) {
+  $('meet-filter').value='';
   saveState();
   tab = 'history';
   $('type-filter').value = 'all';
@@ -807,6 +850,8 @@ for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('cl
 $('event-filter').addEventListener('change', renderResults);
 $('type-filter').addEventListener('change',renderResults);
 $('history-sort').addEventListener('change', renderResults);
+$('meet-filter').addEventListener('change',renderResults);
+$('roster-search').addEventListener('input',renderRoster);
 
 const tabs = [...$('result-tabs').querySelectorAll('button')];
 function selectTab(button) {
@@ -845,6 +890,7 @@ $('add-swimmer').addEventListener('submit', event => {
 $('rename-open').addEventListener('click', () => {
   $('rename-error').textContent = '';
   $('rename-form').elements.name.value = activeSwimmer().name;
+  $('rename-form').elements.ageGroup.value=activeSwimmer().ageGroup||'';
   photoDraft = activeSwimmer().photo || '';
   $('photo-file').value = '';
   setPhoto($('photo-preview'), photoDraft);
@@ -860,6 +906,7 @@ $('rename-form').addEventListener('submit', event => {
   }
   if (photoBusy) return;
   activeSwimmer().name = name;
+  activeSwimmer().ageGroup=event.currentTarget.elements.ageGroup.value.trim();
   activeSwimmer().photo = photoDraft;
   saveState();
   renderProfile();
@@ -1021,7 +1068,7 @@ function normalizeGoal(g){if(!g||typeof g.event!=='string'||!g.event.trim()||!Ob
 function renderGoals(swimmer){const select=$('goal-event');const previous=select.value;const all=Object.entries(strokes).flatMap(([stroke,{distances}])=>distances.map(d=>`${d} ${stroke}`));const events=[...new Set([...all,...swimmer.races.map(r=>r.event),...(swimmer.goals||[]).map(g=>g.event)])];setOptions(select,events.map(v=>[v,v]),previous||defaultEvent);const list=$('goal-list');list.replaceChildren();$('goal-error').textContent='';if(!swimmer.goals?.length){list.append(emptyResults('No time goals yet. Set a target above.'));return;}swimmer.goals.forEach((g,i)=>{const row=make('div',undefined,'goal-row');const heading=make('div',undefined,'actions');heading.append(make('strong',`${g.event} · ${g.course}`));const remove=make('button','Remove','btn small');remove.type='button';remove.onclick=async()=>{if(await ask('Remove this time goal?')){swimmer.goals.splice(i,1);saveState();renderGoals(swimmer);}};heading.append(remove);const best=swimmer.races.filter(r=>!r.converted&&r.swimType!=='practice'&&r.event===g.event&&r.course===g.course).reduce((v,r)=>Math.min(v,r.hundredths),Infinity);const target=swimTime(g.time);row.append(heading,make('div',`${g.label?g.label+' · ':''}Target ${g.time}`));if(Number.isFinite(best)){const gap=best-target;row.append(make('div',`PB ${formatTime(best)} · ${gap<=0?'Goal achieved!':(gap/100).toFixed(2)+' seconds to go'}`,'hint'));const track=make('div',undefined,'goal-track');const bar=make('span');bar.style.width=Math.min(100,target/best*100)+'%';track.setAttribute('role','progressbar');track.setAttribute('aria-label','Target time divided by personal best');track.setAttribute('aria-valuenow',String(Math.min(100,Math.round(target/best*100))));track.append(bar);row.append(track);}else row.append(make('div','Log a competition swim in this event and pool to compare.','hint'));list.append(row);});}
 setOptions($('goal-course'),Object.entries(courses),'SCY');
 $('goal-form').onsubmit=async e=>{e.preventDefault();const g=normalizeGoal({event:$('goal-event').value,course:$('goal-course').value,time:$('goal-time').value,label:$('goal-label').value.trim()});if(!g){$('goal-error').textContent='Enter a valid target time.';return;}const swimmer=activeSwimmer();swimmer.goals??=[];const index=swimmer.goals.findIndex(x=>x.event===g.event&&x.course===g.course);if(index>=0&&!await ask('Replace the existing goal for this event and pool?'))return;if(index>=0)swimmer.goals[index]=g;else swimmer.goals.push(g);$('goal-time').value='';$('goal-label').value='';saveState();renderGoals(swimmer);};
-const csvColumns=['event','time','course','date','meet','location','place','timing','converted','convertedFrom','swimType','notes'];
+const csvColumns=['event','time','course','date','meet','location','place','timing','converted','convertedFrom','swimType','notes','splitDistance','splits'];
 function csvCell(v){let t=String(v??'');if(/^[\s]*[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}
 function csvText(races){return [csvColumns.join(','),...races.map(r=>csvColumns.map(k=>csvCell(k==='converted'?(r.converted?'true':'false'):r[k])).join(','))].join('\r\n')+'\r\n';}
 function parseCSV(text){text=text.replace(/^\uFEFF/,'');const rows=[];let row=[],field='',quoted=false,closed=false;function finishField(){row.push(field);field='';closed=false;}function finishRow(){finishField();if(row.some(v=>v.trim()))rows.push(row);row=[];}for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'){if(text[i+1]==='"'){field+='"';i++;}else{quoted=false;closed=true;}}else field+=c;}else if(c===','){finishField();}else if(c==='\r'||c==='\n'){if(c==='\r'&&text[i+1]==='\n')i++;finishRow();}else if(c==='"'&&!field&&!closed){quoted=true;}else{if(closed||c==='"')throw Error('Invalid CSV quoting near row '+(rows.length+1)+'.');field+=c;}}if(quoted)throw Error('Unclosed quoted CSV field.');if(row.length||field||closed)finishRow();return rows;}
@@ -1032,11 +1079,21 @@ $('csv-export').onclick=()=>downloadCSV(csvText(activeSwimmer().races),'LaneLog-
 $('csv-template').onclick=()=>downloadCSV(csvText([]),'LaneLog-template.csv');
 $('csv-form').onsubmit=async e=>{e.preventDefault();const button=$('csv-import');if(button.disabled)return;button.disabled=true;$('csv-error').textContent='';const swimmer=activeSwimmer();try{const file=$('csv-file').files[0];if(!file||file.size>10*1024*1024)throw Error('Select a CSV file under 10 MB.');const races=csvRaces(await readFileText(file));if(!$('csv-dialog').open||swimmer!==activeSwimmer())return;const key=r=>JSON.stringify(csvColumns.map(k=>r[k]??''));const seen=new Set(swimmer.races.map(key));const added=races.filter(r=>{const k=key(r);if(seen.has(k))return false;seen.add(k);return true;});if(!added.length){$('csv-error').textContent='No new races to import.';return;}if(!await ask(`Add ${added.length} races for ${swimmer.name}? ${races.length-added.length} exact duplicates will be skipped.`))return;swimmer.races.push(...added);$('csv-dialog').close();showSavedRaces(`Imported ${added.length} races · ${races.length-added.length} duplicates skipped.`);if(editing<0)fillRaceEvents(swimmer,raceFields.event.value);}catch(err){$('csv-error').textContent=err.message;}finally{button.disabled=false;}};
 
+function sampleRace(event,time,date,meet,swimType='competition',splits=''){return normalizeRace({event,time,date,meet,swimType,splits,splitDistance:'50',course:'SCY',timing:'Manual',notes:swimType==='practice'?'Sample training session.':''});}
+function buildDemo(){return {personal:{name:'Demo Swimmer',ageGroup:'Senior',races:[sampleRace('100 Freestyle','1:02.40','2026-09-12','Fall Invitational','competition','30.10,32.30'),sampleRace('100 Freestyle','59.80','2026-10-17','October Classic','competition','28.80,31.00'),sampleRace('100 Freestyle','58.40','2026-11-21','Winter Invitational','competition','28.10,30.30'),sampleRace('100 Freestyle','57.90','2026-11-25','Wednesday practice','practice','27.90,30.00'),sampleRace('50 Freestyle','26.12','2026-11-21','Winter Invitational')],goals:[normalizeGoal({event:'100 Freestyle',course:'SCY',time:'57.50',label:'Season goal'})]},coaches:[{name:'Alex Sample',ageGroup:'Senior',races:[sampleRace('100 Freestyle','58.20','2026-11-21','Winter Invitational')]},{name:'Jordan Sample',ageGroup:'Senior',races:[sampleRace('100 Freestyle','59.40','2026-11-21','Winter Invitational')]},{name:'Casey Sample',ageGroup:'13–14',races:[sampleRace('100 Freestyle','1:03.15','2026-11-21','Winter Invitational')]}],mode:'personal',selected:-1,theme:normalizeTheme(state.theme)};}
+function refreshSession(){tab='history';$('type-filter').value='all';$('event-filter').value='';$('meet-filter').value='';$('history-sort').value='new';$('roster-search').value='';$('demo-banner').hidden=!demoOriginal;$('open-backup').disabled=!!demoOriginal;$('start-demo').disabled=!!demoOriginal;showStorage();applyTheme();renderProfile();if(activeSwimmer()){resetRaceForm(lastItem(activeSwimmer().races));showView('results');}notify('');window.scrollTo(0,0);}
+$('open-help').onclick=$('privacy-open').onclick=()=>$('help-dialog').showModal();
+$('start-demo').onclick=()=>{if(demoOriginal)return;$('help-dialog').close();const demo=buildDemo();demoOriginal=state;state=demo;refreshSession();};
+$('exit-demo').onclick=()=>{if(!demoOriginal)return;state=demoOriginal;demoOriginal=null;refreshSession();};
+function renderLeaderboard(){const eligible=state.coaches.filter(x=>!$('leader-age').value||x.ageGroup===$('leader-age').value);const key=$('leader-event').value;const rows=eligible.map(swimmer=>({swimmer,best:swimmer.races.filter(r=>!r.converted&&r.swimType==='competition'&&raceKey(r)===key).sort((a,b)=>a.hundredths-b.hundredths)[0]})).filter(x=>x.best).sort((a,b)=>a.best.hundredths-b.best.hundredths);const host=$('leader-results');host.replaceChildren();if(!rows.length){host.append(emptyResults('No matching competition swims.'));return;}const list=make('ol',undefined,'leader-list');let rank=0;rows.forEach((x,i)=>{if(i===0||x.best.hundredths!==rows[i-1].best.hundredths)rank=i+1;const li=make('li');li.append(make('strong',`${rank}. ${x.swimmer.name}`),make('span',x.best.time));list.append(li);});host.append(list);}
+$('open-leader').onclick=()=>{const races=state.coaches.flatMap(x=>x.races.filter(r=>r.swimType==='competition'&&!r.converted));setOptions($('leader-event'),eventGroups(races),$('leader-event').value);const ages=[...new Set(state.coaches.map(x=>x.ageGroup).filter(Boolean))].sort();setOptions($('leader-age'),[['','All age groups'],...ages.map(x=>[x,x])],$('leader-age').value);renderLeaderboard();$('leader-dialog').showModal();};
+$('leader-event').onchange=$('leader-age').onchange=renderLeaderboard;
 readStorage();
 applyTheme();
 renderProfile();
 if (activeSwimmer()) { resetRaceForm(lastItem(activeSwimmer().races)); showView('results'); }
 $('startup-status').hidden=true;
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
 </script>
 </body>
 </html>
