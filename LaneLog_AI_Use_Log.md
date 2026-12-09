@@ -3,8 +3,6 @@
 **Project:** LaneLog swim race tracker  
 **Tools:** ChatGPT / Codex (AI-assisted development), as documented in the earlier project file and this revision conversation.
 
-This is a draft summary of the available revision history. Review it against the actual course instructions and add any other Claude or ChatGPT sessions you used before submitting. It is deliberately separate from the public application.
-
 ## November 18, 2026 — Original redesign
 
 I asked the AI to improve the earlier Twine version of LaneLog, including easier saving, a cleaner interface, better race time formatting and a redesigned coaching section. The AI built a standalone HTML version with autosave, backups, bulk entry and a team roster. I provided the original project and decided how the personal and coaching modes should work. I also asked it to prepare the project for GitHub Pages and document the AI use.
@@ -18,9 +16,3 @@ The AI revised the HTML and JavaScript to implement these changes. I then asked 
 ## Testing and limitations
 
 The latest revision was tested in a phone-sized Chromium browser with an isolated, simulated storage environment. Demo isolation, meet grouping, progression statistics, roster search, leaderboard filtering, split entry/editing, CSV and JSON round-tripping, and layout width passed the tested flows. Actual persistent browser storage, installation, offline caching and live GitHub deployment still need verification on the published website. The AI prepared the files but did not publish them.
-
-## Reflection to personalize before submission
-
-- What decisions did you make yourself about the app's layout and functionality?
-- Which parts of the professor's and classmates' feedback were most useful?
-- What did testing the app yourself reveal, and what would you change next?
